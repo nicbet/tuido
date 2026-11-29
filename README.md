@@ -158,6 +158,7 @@ Run `tuido` in your terminal to start the application. See [Configuration](#conf
   - `r`: Reschedule selected task (submit empty to clear the schedule)
   - `Space`: Toggle completion of selected task
   - `s`: Suspend/unsuspend selected task
+  - `c`: Copy selected task text to the clipboard
   - `d`: Delete selected task
   - `h`: Hide/show completed tasks
   - `H`: Hide/show suspended tasks

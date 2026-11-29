@@ -1,3 +1,4 @@
+use crate::clipboard;
 use crate::model::Todo;
 use crate::schedule::parse_due_date;
 use crate::storage::save_todos;
@@ -96,6 +97,8 @@ pub struct App {
     pub message: Option<Message>,
     undo_stack: VecDeque<UndoEntry>,
     redo_stack: VecDeque<UndoEntry>,
+    /// Copies text to the system clipboard; replaced in tests.
+    clipboard: fn(&str) -> Result<(), String>,
 }
 
 /// Marks a newly entered due date that has already passed as notified, so no
@@ -129,6 +132,7 @@ impl App {
             message: None,
             undo_stack: VecDeque::new(),
             redo_stack: VecDeque::new(),
+            clipboard: clipboard::copy,
         }
     }
 
@@ -487,6 +491,17 @@ impl App {
         texts
     }
 
+    /// Copies the selected todo's text. Not undoable and not saved: the list
+    /// is unchanged.
+    fn copy_selected(&mut self) {
+        let Some(todo) = self.selected_todo() else { return };
+        let text = todo.text.clone();
+        match (self.clipboard)(&text) {
+            Ok(()) => self.info(format!("Copied {}", quoted(&text))),
+            Err(e) => self.error(e),
+        }
+    }
+
     /// Handles a key press. Returns `false` when the app should quit.
     pub fn handle_key(&mut self, code: KeyCode, modifiers: KeyModifiers) -> bool {
         match self.input_mode {
@@ -533,6 +548,7 @@ impl App {
             }
             KeyCode::Char('d') => self.delete_selected(),
             KeyCode::Char('s') => self.toggle_suspended(),
+            KeyCode::Char('c') => self.copy_selected(),
             KeyCode::Char('X') => {
                 if !self.todos.is_empty() {
                     self.input_mode = InputMode::ConfirmClear;
@@ -744,6 +760,70 @@ mod tests {
     fn message(app: &App) -> (&str, MessageKind) {
         let msg = app.message.as_ref().expect("a message");
         (msg.text.as_str(), msg.kind)
+    }
+
+    thread_local! {
+        static COPIED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    fn fake_copy(text: &str) -> Result<(), String> {
+        COPIED.with(|c| c.borrow_mut().push(text.to_string()));
+        Ok(())
+    }
+
+    fn failing_copy(_: &str) -> Result<(), String> {
+        Err("no clipboard".to_string())
+    }
+
+    fn copied() -> Vec<String> {
+        COPIED.with(|c| c.borrow_mut().drain(..).collect())
+    }
+
+    #[test]
+    fn c_copies_selected_text_without_changing_the_list() {
+        let long = "a todo text that is far longer than the label limit";
+        let mut app = app_with(&["first", long]);
+        app.clipboard = fake_copy;
+        app.todos[1].due_date = Some(Utc::now());
+        app.selected = 1;
+        let before = app.todos.clone();
+        press(&mut app, KeyCode::Char('c'));
+        assert_eq!(copied(), vec![long.to_string()]);
+        assert_eq!(
+            message(&app),
+            (format!("Copied {}", quoted(long)).as_str(), MessageKind::Info)
+        );
+        assert_eq!(app.todos, before);
+        // Nothing to undo: copying is not a change.
+        press(&mut app, KeyCode::Char('u'));
+        assert_eq!(app.todos, before);
+        assert_eq!(app.selected, 1);
+    }
+
+    #[test]
+    fn c_reports_clipboard_errors() {
+        let mut app = app_with(&["first"]);
+        app.clipboard = failing_copy;
+        press(&mut app, KeyCode::Char('c'));
+        assert_eq!(message(&app), ("no clipboard", MessageKind::Error));
+    }
+
+    #[test]
+    fn c_does_nothing_without_a_visible_selection() {
+        let mut app = app_with(&[]);
+        app.clipboard = fake_copy;
+        press(&mut app, KeyCode::Char('c'));
+        let mut hidden = app_with(&["done"]);
+        hidden.clipboard = fake_copy;
+        hidden.todos[0].completed = true;
+        hidden.view.hide_completed = true;
+        press(&mut hidden, KeyCode::Char('c'));
+        assert!(copied().is_empty());
+        assert!(app.message.is_none() && hidden.message.is_none());
+        // Ctrl+C is not bound.
+        hidden.view.hide_completed = false;
+        ctrl(&mut hidden, 'c');
+        assert!(copied().is_empty());
     }
 
     /// Runs `action` on a fresh three-todo list, checks it recorded exactly one

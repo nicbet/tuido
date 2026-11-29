@@ -10,7 +10,7 @@ use ratatui::{
     widgets::{Block, Borders, Clear, List, ListItem, ListState, Padding, Paragraph, Wrap},
 };
 
-const HELP_TEXT: &str = "Keyboard Commands:\n\nNavigation:\n  ↑↓ / jk : Navigate items\n  Shift+↑↓ / JK : Reorder items\n\nActions:\n  Space : Toggle completed\n  a : Add new todo\n  e : Edit selected todo\n  r : Reschedule selected todo\n  d : Delete selected todo\n  s : Suspend selected todo\n  h / H : Toggle hide completed / suspended\n  X : Clear all todos\n  u : Undo last change\n  Ctrl+R : Redo\n\nOther:\n  ? : Show this help\n  q : Quit application\n\nPress any key to close";
+const HELP_TEXT: &str = "Keyboard Commands:\n\nNavigation:\n  ↑↓ / jk : Navigate items\n  Shift+↑↓ / JK : Reorder items\n\nActions:\n  Space : Toggle completed\n  a : Add new todo\n  e : Edit selected todo\n  r : Reschedule selected todo\n  d : Delete selected todo\n  s : Suspend selected todo\n  c : Copy selected todo text\n  h / H : Toggle hide completed / suspended\n  X : Clear all todos\n  u : Undo last change\n  Ctrl+R : Redo\n\nOther:\n  ? : Show this help\n  q : Quit application\n\nPress any key to close";
 
 pub fn ui(f: &mut Frame, app: &App) {
     let size = f.area();
