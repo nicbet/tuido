@@ -53,18 +53,18 @@ Requires Rust 1.88 or newer.
    cd tuido
    ```
 
-2. Build and install:
+2. Build and install (requires GNU make; use `gmake` on the BSDs):
 
    ```bash
-   make install
+   make install                        # /usr/local/bin, uses sudo only if needed
+   make install PREFIX="$HOME/.local"  # per-user install, no sudo
+   make install DESTDIR=pkg/           # staged install for packaging, no sudo
+   make uninstall                      # takes the same PREFIX/DESTDIR
    ```
 
-   Or manually:
+   `BINDIR` overrides the target directory directly, and `SUDO=doas` (or `SUDO=` to never escalate) replaces the automatic sudo.
 
-   ```bash
-   cargo build --release
-   sudo cp target/release/tuido /usr/local/bin/
-   ```
+   On Windows, `make install` runs `cargo install --path . --locked`, which installs to `%USERPROFILE%\.cargo\bin`.
 
 ### Using Cargo
 

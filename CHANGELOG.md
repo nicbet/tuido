@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format is based on
 
 - Copy the selected todo's text to the clipboard (`c`). Uses `pbcopy`, `wl-copy`, `xclip`, `xsel`, or `clip.exe` when available, falling back to the OSC 52 terminal escape (works over SSH).
 
+### Changed
+
+- `make install` honors `PREFIX`, `BINDIR`, and `DESTDIR`, creates the target directory, and only uses sudo when the target is not writable. Added `make uninstall`. On Windows both targets use `cargo install`/`cargo uninstall`.
+
 ## [0.3.0] - 2026-10-02
 
 Versions 0.2.0 and 0.2.1 were never tagged; their changes are included here.

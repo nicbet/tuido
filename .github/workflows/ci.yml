@@ -26,3 +26,18 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
 
+
+  install:
+    name: make install (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: make install DESTDIR="$RUNNER_TEMP/stage"
+      - run: '"$RUNNER_TEMP/stage/usr/local/bin/tuido" --version'
+      - run: make uninstall DESTDIR="$RUNNER_TEMP/stage"
+      - run: test ! -e "$RUNNER_TEMP/stage/usr/local/bin/tuido"
